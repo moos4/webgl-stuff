@@ -1015,8 +1015,8 @@
         function buyShop() {
             playSound("select");
             UI.prompt.innerText = "MERCHANT: 'WHAT DO YOU WANT TO BUY?'";
-            potCost = Math.ciel(depth/5)*15
-            wepCost = Math.ciel(depth/10)*40
+            potCost = Math.ceil(depth/5)*15
+            wepCost = Math.ceil(depth/10)*40
             UI.actions.innerHTML = `
                 <button class="btn-pot" onclick="buyShopItem('hp', ${potCost})">❤️ HP POT (${potCost}G)</button>
                 <button class="btn-spl" onclick="buyShopItem('mp', ${potCost})">🧪 MP POT (${potCost}G)</button>
