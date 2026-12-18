@@ -500,6 +500,11 @@
         const songs = {
             era: new Audio("assets/audio/music/djartmusic-the-return-of-the-8-bit-era.mp3"),
             beat: new Audio("assets/audio/music/nocopyrightsound633-arcade-beat.mp3"),
+            clown: new Audio("assets/djartmusic-the-world-of-8-bit-games-301273.mp3"),
+            return: new Audio("assets/djartmusic-return-to-the-8-bit-past-301282.mp3"),
+            hero: new Audio("assets/djartmusic-my-8-bit-hero-301280.mp3"),
+            love: new Audio("assets/djartmusic-i-love-my-8-bit-game-console-301272.mp3"),
+            fun: new Audio("assets/djartmusic-fun-with-my-8-bit-game-301278.mp3"),
         }
         
 
@@ -559,40 +564,84 @@
         }
 
         function playSong(songName, fadeDuration = 1000) {
-            const nextSong = songs[songName];
-            if (!nextSong) return;
-            nextSong.loop = true;
+            let queue = null;
+
+            if (Array.isArray(songName)) {
+                const validKeys = songName.filter((key) => Boolean(songs[key]));
+                if (validKeys.length === 0) return;
+
+                queue = [...validKeys];
+                for (let i = queue.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [queue[i], queue[j]] = [queue[j], queue[i]];
+                }
+            } else {
+                if (!songs[songName]) return;
+            }
+
+            Object.values(songs).forEach((audio) => {
+                audio.onended = null;
+            });
+
+            const startTrack = (audio, playlist) => {
+                audio.loop = !playlist;
+                audio.fadeVolume = 1;
+                audio.volume = settingsMusic.value;
+                audio.currentTime = 0;
+
+                if (playlist) {
+                    audio.onended = () => {
+                        if (currentSong !== audio) return;
+                        const currentIdx = playlist.indexOf(
+                            Object.keys(songs).find((k) => songs[k] === audio)
+                        );
+                        let nextIdx = currentIdx + 1;
+                        let nextList = playlist;
+
+                        if (nextIdx >= playlist.length) {
+                            nextList = [...playlist];
+                            for (let i = nextList.length - 1; i > 0; i--) {
+                                const j = Math.floor(Math.random() * (i + 1));
+                                [nextList[i], nextList[j]] = [nextList[j], nextList[i]];
+                            }
+                            nextIdx = 0;
+                        }
+
+                        startTrack(songs[nextList[nextIdx]], nextList);
+                    };
+                }
+
+                audio.play();
+                currentSong = audio;
+            };
+
+            const nextSong = queue ? songs[queue[0]] : songs[songName];
+            clearInterval(fadeInterval);
+
             if (!currentSong || currentSong.paused) {
-                nextSong.fadeVolume = 1;
-                nextSong.volume = settingsMusic.value;
-                nextSong.play();
-        
-                currentSong = nextSong;
+                startTrack(nextSong, queue);
                 return;
             }
-            clearInterval(fadeInterval);
+
             const oldSong = currentSong;
             const stepTime = 50;
             const volumeStep = 1 / (fadeDuration / stepTime);
-        
+
             fadeInterval = setInterval(() => {
                 oldSong.fadeVolume = Math.max(
                     0,
                     (oldSong.fadeVolume ?? 1) - volumeStep
                 );
                 oldSong.volume = oldSong.fadeVolume * settingsMusic.value;
-        
+
                 if (oldSong.fadeVolume <= 0) {
                     clearInterval(fadeInterval);
-        
+                    
                     oldSong.pause();
                     oldSong.currentTime = 0;
                     oldSong.fadeVolume = 1;
-        
-                    nextSong.fadeVolume = 1;
-                    nextSong.volume = settingsMusic.value;
-                    nextSong.play();
-                    currentSong = nextSong;
+
+                    startTrack(nextSong, queue);
                 }
             }, stepTime);
         }
@@ -651,7 +700,9 @@
             potUsed = true;
         }
 
-        function startGame() { buildChoiceEnvironment(); playSong("era")}
+        function startGame() { buildChoiceEnvironment();
+        playSong(["era", "beat", "return", "hero", "love", "fun"])
+        }
         
         function getWeightedRoom(depth, excludeRoom = null) {
             const validRooms = ROOM_POOL.filter(room =>
